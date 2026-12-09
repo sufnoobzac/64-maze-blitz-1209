@@ -9,11 +9,14 @@ OPEN = 2
 START = 3
 EXIT = 4
 DONE = 0
+BACK = 7
 
 MAX_PAD = 122 * 122
 _GRID = bytearray(WALL * MAX_PAD)
 _FR: list[int] = []
 _FN: list[int] = []
+_BR: list[int] = []
+_BN: list[int] = []
 _XLATE = bytes.maketrans(b"#.SE", bytes([WALL, OPEN, START, EXIT]))
 
 
@@ -24,47 +27,75 @@ def find_input_path() -> str:
     sys.exit(1)
 
 
+def _expand(
+    grid: bytearray,
+    stride: int,
+    src: list[int],
+    dst: list[int],
+    mark: int,
+    meet: int,
+) -> int | None:
+    dst.clear()
+    for u in src:
+        up = u - stride
+        g = grid[up]
+        if g == meet:
+            return up
+        if g == OPEN:
+            grid[up] = mark
+            dst.append(up)
+        down = u + stride
+        g = grid[down]
+        if g == meet:
+            return down
+        if g == OPEN:
+            grid[down] = mark
+            dst.append(down)
+        left = u - 1
+        g = grid[left]
+        if g == meet:
+            return left
+        if g == OPEN:
+            grid[left] = mark
+            dst.append(left)
+        right = u + 1
+        g = grid[right]
+        if g == meet:
+            return right
+        if g == OPEN:
+            grid[right] = mark
+            dst.append(right)
+    return None
+
+
 def bfs_level(grid: bytearray, stride: int, start: int, end: int) -> int:
     fr = _FR
     fn = _FN
+    br = _BR
+    bn = _BN
     fr.clear()
     fn.clear()
+    br.clear()
+    bn.clear()
     fr.append(start)
+    br.append(end)
     grid[start] = DONE
-    level = 0
-    while fr:
-        level += 1
-        fn.clear()
-        for u in fr:
-            up = u - stride
-            g = grid[up]
-            if g > 1:
-                if up == end:
-                    return level
-                grid[up] = DONE
-                fn.append(up)
-            down = u + stride
-            g = grid[down]
-            if g > 1:
-                if down == end:
-                    return level
-                grid[down] = DONE
-                fn.append(down)
-            left = u - 1
-            g = grid[left]
-            if g > 1:
-                if left == end:
-                    return level
-                grid[left] = DONE
-                fn.append(left)
-            right = u + 1
-            g = grid[right]
-            if g > 1:
-                if right == end:
-                    return level
-                grid[right] = DONE
-                fn.append(right)
-        fr, fn = fn, fr
+    grid[end] = BACK
+    lf = 0
+    lb = 0
+    while fr and br:
+        if len(fr) <= len(br):
+            lf += 1
+            hit = _expand(grid, stride, fr, fn, DONE, BACK)
+            if hit is not None:
+                return lf + lb
+            fr, fn = fn, fr
+        else:
+            lb += 1
+            hit = _expand(grid, stride, br, bn, BACK, DONE)
+            if hit is not None:
+                return lf + lb
+            br, bn = bn, br
     return -1
 
 
