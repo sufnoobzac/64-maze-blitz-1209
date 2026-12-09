@@ -100,29 +100,44 @@ def bfs_level(grid: bytearray, stride: int, start: int, end: int) -> int:
 
 
 def solve_all(data: bytes) -> bytes:
-    lines = data.splitlines()
-    t = int(lines[0])
+    n = len(data)
+    i = 0
+    d = data
+
+    def read_int() -> int:
+        nonlocal i
+        v = 0
+        while True:
+            b = d[i]
+            if 48 <= b <= 57:
+                v = v * 10 + (b - 48)
+                i += 1
+            else:
+                break
+        return v
+
+    t = read_int()
+    i += 1
     out_parts: list[bytes] = []
-    idx = 1
     grid = _GRID
     xlate = _XLATE
     for _ in range(t):
-        dim = lines[idx]
-        idx += 1
-        sp = dim.find(32)
-        r = int(dim[:sp])
-        c = int(dim[sp + 1 :])
+        r = read_int()
+        i += 1
+        c = read_int()
+        i += 1
         stride = c + 2
         start = end = 0
+        top = (r + 1) * stride
         for col in range(stride):
             grid[col] = WALL
-            grid[(r + 1) * stride + col] = WALL
+            grid[top + col] = WALL
         for row in range(1, r + 1):
             base = row * stride + 1
-            row_b = lines[idx]
-            idx += 1
             grid[base - 1] = WALL
             grid[base + c] = WALL
+            row_b = d[i : i + c]
+            i += c + 1
             chunk = row_b.translate(xlate)
             grid[base : base + c] = chunk
             for col in range(c):
